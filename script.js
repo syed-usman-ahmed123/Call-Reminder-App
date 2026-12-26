@@ -6,6 +6,8 @@
 
 // All variables and DOM Selections
 let addNote = document.querySelector("#add-note");
+let upBtn = document.querySelector("#upBtn");
+let downBtn = document.querySelector('#downBtn');
 let formContainer = document.querySelector("#formContainer");
 let closeForm = document.querySelector(".closeForm");
 const callForm = document.querySelector("#callForm");
@@ -15,10 +17,14 @@ const homeTownInput = document.querySelector("#homeTown");
 const purposeInput = document.querySelector("#purpose");
 const categoryRadios = document.querySelectorAll('input[name="category"]');
 const submitBtn = document.querySelector(".submit-btn");
+const stack = document.querySelector(".stack");
+
 // Selected category value nikalne ke liye:
 const getSelectedCategory = () =>
     document.querySelector('input[name="category"]:checked')?.value ?? "";
 
+const savedCalls = JSON.parse(localStorage.getItem("calls") || "[]");
+savedCalls.forEach((item) => stack?.append(createCallCard(item)));
 
 // Functionality starts here
 addNote.addEventListener("click", function () {
@@ -29,6 +35,102 @@ addNote.addEventListener("click", function () {
 closeForm.addEventListener("click", function () {
     formContainer.style.display = "none"
 });
+
+
+function saveToLocalStorage(obj) {
+    let oldCalls = [];
+    try {
+        const parsed = JSON.parse(localStorage.getItem("calls") || "[]");
+        oldCalls = Array.isArray(parsed) ? parsed : [];
+    } catch {
+        oldCalls = [];
+    }
+    oldCalls.unshift(obj);
+    localStorage.setItem("calls", JSON.stringify(oldCalls));
+}
+
+closeForm.addEventListener("click", function () {
+    formContainer.classList.remove("active");
+});
+
+
+function createCallCard({
+    imageUrl,
+    fullName,
+    homeTown,
+    bookings = "1 time",
+    category = "no-rush",
+}) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.category = category;
+
+    const avatar = document.createElement("img");
+    avatar.src = imageUrl;
+    avatar.alt = fullName;
+    avatar.className = "avatar";
+    avatar.addEventListener("error", () => {
+        avatar.src = "https://i.pravatar.cc/150?img=47";
+    });
+
+    const nameEl = document.createElement("h2");
+    nameEl.className = "name";
+    nameEl.textContent = fullName;
+
+    const createInfoRow = (label, value) => {
+        const info = document.createElement("div");
+        info.className = "info";
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = label;
+
+        const valueSpan = document.createElement("span");
+        valueSpan.textContent = value;
+
+        info.append(labelSpan, valueSpan);
+        return info;
+    };
+
+    const homeTownRow = createInfoRow("Home town", homeTown);
+    const bookingsRow = createInfoRow("Bookings", bookings);
+
+    const buttons = document.createElement("div");
+    buttons.className = "buttons";
+
+    const callBtn = document.createElement("button");
+    callBtn.type = "button";
+    callBtn.className = "call";
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("width", "14");
+    svg.setAttribute("height", "14");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute(
+        "d",
+        "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
+    );
+    svg.appendChild(path);
+
+    callBtn.append(svg, document.createTextNode(" Call"));
+
+    const msgBtn = document.createElement("button");
+    msgBtn.type = "button";
+    msgBtn.className = "msg";
+    msgBtn.textContent = "Message";
+
+    buttons.append(callBtn, msgBtn);
+    card.append(avatar, nameEl, homeTownRow, bookingsRow, buttons);
+
+    return card;
+}
 
 
 callForm.addEventListener("submit", function (evt) {
@@ -61,31 +163,48 @@ callForm.addEventListener("submit", function (evt) {
         return;
     }
 
-    const category = selectedCategory.value;
 
-    saveToLocalStorage({
+    const category = selectedCategory.value;
+    const newCallData = {
         imageUrl,
         fullName,
         homeTown,
         purpose,
-        selectedCategory
-    })
+        bookings: "1 time",
+        category,
+    };
+
+    saveToLocalStorage(newCallData);
+    stack?.prepend(createCallCard(newCallData));
+
+    callForm.reset();
+    formContainer?.classList.remove("active");
+});
+
+function updateStack() {
+    const cards = document.querySelector(".stack .card");
+
+    cards.forEach(function (card, index) {
+        card.style.zIndex = 3 - index ;
+        card.stack.transform = `translateY(${index * 10}px) scale(${1 -  index * 0.02})`;
+        card.style.opacity = `${1 - index * 0.02}`;
+    });
+}
+
+upBtn.addEventListener("click", function(){
+    let lastChild = stack.lastElementChild;
+    if (lastChild) {
+        stack.insertBefore(lastChild, stack.firstElementChild);
+        updateStack();
+    }
+});
+
+downBtn.addEventListener("click", function(){
+    const firstChild = stack.firstElementChild;
+    if (firstChild) {
+        stack.appendChild(firstChild);
+        updateStack();
+    }
 });
 
 
-function saveToLocalStorage(obj) {
-    // old localstorage data nikalo
-    if (localStorage.getItem("tasks") === null) {
-        let oldTasks = [];
-        oldTasks.push(obj);
-        localStorage.setItem("tasks", JSON.stringify(oldTasks));
-    }
-    else {
-        let oldTasks = localStorage.getItem("tasks");
-        oldTasks = JSON.parse(oldTasks);
-        oldTasks.push(obj);
-        localStorage.setItem("tasks", JSON.stringify(oldTasks));
-    }
-
-
-}
