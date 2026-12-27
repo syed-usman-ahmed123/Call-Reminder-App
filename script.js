@@ -18,6 +18,7 @@ const purposeInput = document.querySelector("#purpose");
 const categoryRadios = document.querySelectorAll('input[name="category"]');
 const submitBtn = document.querySelector(".submit-btn");
 const stack = document.querySelector(".stack");
+let activeFilter = null;
 
 // Selected category value nikalne ke liye:
 const getSelectedCategory = () =>
@@ -170,23 +171,23 @@ function createCallCard({
 }
 
 function deleteCallById(id) {
-  const calls = loadCalls();
-  const updatedCalls = calls.filter((item) => item.id !== id);
-  localStorage.setItem("calls", JSON.stringify(updatedCalls));
+    const calls = loadCalls();
+    const updatedCalls = calls.filter((item) => item.id !== id);
+    localStorage.setItem("calls", JSON.stringify(updatedCalls));
 }
 
 stack?.addEventListener("click", function (evt) {
-  const deleteBtn = evt.target.closest(".delete-btn");
-  if (!deleteBtn) return;
+    const deleteBtn = evt.target.closest(".delete-btn");
+    if (!deleteBtn) return;
 
-  const card = deleteBtn.closest(".card");
-  const id = deleteBtn.dataset.id || card?.dataset.id;
+    const card = deleteBtn.closest(".card");
+    const id = deleteBtn.dataset.id || card?.dataset.id;
 
-  if (id) {
-    deleteCallById(id);
-  }
-  card?.remove();
-  updateStack();
+    if (id) {
+        deleteCallById(id);
+    }
+    card?.remove();
+    updateStack();
 });
 
 callForm.addEventListener("submit", function (evt) {
@@ -233,19 +234,46 @@ callForm.addEventListener("submit", function (evt) {
 
     saveToLocalStorage(newCallData);
     stack?.prepend(createCallCard(newCallData));
+    updateStack();
+
+    const newCard = createCallCard(newCallData);
+    if (activeFilter && newCallData.category !== activeFilter) {
+        newCard.classList.add("is-hidden");
+    }
+    stack?.prepend(newCard);
+    updateStack();
 
     callForm.reset();
     formContainer?.classList.remove("active");
 });
 
 function updateStack() {
-  const cards = document.querySelectorAll(".stack .card:not(.is-hidden)");
-  cards.forEach(function (card, index) {
-    card.style.zIndex = String(cards.length - index);
-    card.style.transform = `translateY(${index * 10}px) scale(${1 - index * 0.02})`;
-    card.style.opacity = index < 4 ? String(1 - index * 0.15) : "0";
-  });
+    const cards = document.querySelectorAll(".stack .card:not(.is-hidden)");
+    cards.forEach(function (card, index) {
+        card.style.zIndex = String(cards.length - index);
+        card.style.transform = `translateY(${index * 10}px) scale(${1 - index * 0.02})`;
+        card.style.opacity = index < 4 ? String(1 - index * 0.15) : "0";
+    });
 }
+
+document.querySelector(".right-colors")?.addEventListener("click", (evt) => {
+    const dot = evt.target.closest(".dot");
+    if (!dot) return;
+
+    const selected = dot.dataset.category;
+    activeFilter = activeFilter === selected ? null : selected; // dobara click par reset
+
+    document.querySelectorAll(".right-colors .dot").forEach((d) => {
+        d.classList.toggle("is-active", d.dataset.category === activeFilter);
+    });
+
+    document.querySelectorAll(".stack .card").forEach((card) => {
+        const match = !activeFilter || card.dataset.category === activeFilter;
+        card.classList.toggle("is-hidden", !match);
+    });
+
+    updateStack();
+});
 
 upBtn.addEventListener("click", function () {
     let lastChild = stack.lastElementChild;
