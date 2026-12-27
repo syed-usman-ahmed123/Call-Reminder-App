@@ -32,9 +32,9 @@ addNote.addEventListener("click", function () {
 
 });
 
-closeForm.addEventListener("click", function () {
-    formContainer.style.display = "none"
-});
+// closeForm.addEventListener("click", function () {
+//     formContainer.style.display = "none"
+// });
 
 
 function saveToLocalStorage(obj) {
@@ -55,6 +55,7 @@ closeForm.addEventListener("click", function () {
 
 
 function createCallCard({
+    id,
     imageUrl,
     fullName,
     homeTown,
@@ -126,12 +127,37 @@ function createCallCard({
     msgBtn.className = "msg";
     msgBtn.textContent = "Message";
 
-    buttons.append(callBtn, msgBtn);
+    if (id) card.dataset.id = id;
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "delete-btn";
+    deleteBtn.textContent = "Delete";
+    if (id) deleteBtn.dataset.id = id;
+
+    buttons.append(callBtn, msgBtn, deleteBtn);
     card.append(avatar, nameEl, homeTownRow, bookingsRow, buttons);
 
     return card;
 }
 
+function deleteCallById(id) {
+    const savedCalls = JSON.parse(localStorage.getItem("calls") || "[]");
+    const updatedCalls = savedCalls.filter((item) => item.id !== id);
+    localStorage.setItem("calls", JSON.stringify(updatedCalls));
+}
+
+stack?.addEventListener("click", function (evt) {
+    const deleteBtn = evt.target.closest(".delete-btn");
+    if (!deleteBtn) return;
+
+    const card = deleteBtn.closest(".card");
+    const id = deleteBtn.dataset.id || card?.dataset.id;
+
+    if (id) deleteCallById(id);
+    card?.remove();
+    updateStack();
+});
 
 callForm.addEventListener("submit", function (evt) {
     evt.preventDefault();
@@ -166,6 +192,7 @@ callForm.addEventListener("submit", function (evt) {
 
     const category = selectedCategory.value;
     const newCallData = {
+        id: crypto.randomUUID(),
         imageUrl,
         fullName,
         homeTown,
@@ -182,16 +209,15 @@ callForm.addEventListener("submit", function (evt) {
 });
 
 function updateStack() {
-    const cards = document.querySelector(".stack .card");
+    const cards = document.querySelectorAll(".stack .card");
 
     cards.forEach(function (card, index) {
-        card.style.zIndex = 3 - index ;
-        card.stack.transform = `translateY(${index * 10}px) scale(${1 -  index * 0.02})`;
+        card.style.zIndex = 3 - index;
+        card.style.transform = `translateY(${index * 10}px) scale(${1 - index * 0.02})`;
         card.style.opacity = `${1 - index * 0.02}`;
     });
-}
-
-upBtn.addEventListener("click", function(){
+}   
+upBtn.addEventListener("click", function () {
     let lastChild = stack.lastElementChild;
     if (lastChild) {
         stack.insertBefore(lastChild, stack.firstElementChild);
@@ -199,7 +225,7 @@ upBtn.addEventListener("click", function(){
     }
 });
 
-downBtn.addEventListener("click", function(){
+downBtn.addEventListener("click", function () {
     const firstChild = stack.firstElementChild;
     if (firstChild) {
         stack.appendChild(firstChild);
