@@ -44,6 +44,12 @@ body {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+.ctrl-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
 .ctrl-btn:hover {
   transform: scale(1.06);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);

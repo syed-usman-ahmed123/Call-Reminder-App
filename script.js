@@ -23,8 +23,8 @@ const stack = document.querySelector(".stack");
 const getSelectedCategory = () =>
     document.querySelector('input[name="category"]:checked')?.value ?? "";
 
-const savedCalls = JSON.parse(localStorage.getItem("calls") || "[]");
-savedCalls.forEach((item) => stack?.append(createCallCard(item)));
+// const savedCalls = JSON.parse(localStorage.getItem("calls") || "[]");
+// savedCalls.forEach((item) => stack?.append(createCallCard(item)));
 
 // Functionality starts here
 addNote.addEventListener("click", function () {
@@ -35,6 +35,34 @@ addNote.addEventListener("click", function () {
 // closeForm.addEventListener("click", function () {
 //     formContainer.style.display = "none"
 // });
+
+function loadCalls() {
+    let calls = [];
+    try {
+        const parsed = JSON.parse(localStorage.getItem("calls") || "[]");
+        calls = Array.isArray(parsed) ? parsed : [];
+    } catch {
+        calls = [];
+    }
+
+    let changed = false;
+    calls = calls.map((item) => {
+        if (!item.id) {
+            changed = true;
+            return { ...item, id: crypto.randomUUID() };
+        }
+        return item;
+    });
+
+    if (changed) {
+        localStorage.setItem("calls", JSON.stringify(calls));
+    }
+    return calls;
+}
+
+const savedCalls = loadCalls();
+savedCalls.forEach((item) => stack?.append(createCallCard(item)));
+updateStack();
 
 
 function saveToLocalStorage(obj) {
@@ -142,21 +170,23 @@ function createCallCard({
 }
 
 function deleteCallById(id) {
-    const savedCalls = JSON.parse(localStorage.getItem("calls") || "[]");
-    const updatedCalls = savedCalls.filter((item) => item.id !== id);
-    localStorage.setItem("calls", JSON.stringify(updatedCalls));
+  const calls = loadCalls();
+  const updatedCalls = calls.filter((item) => item.id !== id);
+  localStorage.setItem("calls", JSON.stringify(updatedCalls));
 }
 
 stack?.addEventListener("click", function (evt) {
-    const deleteBtn = evt.target.closest(".delete-btn");
-    if (!deleteBtn) return;
+  const deleteBtn = evt.target.closest(".delete-btn");
+  if (!deleteBtn) return;
 
-    const card = deleteBtn.closest(".card");
-    const id = deleteBtn.dataset.id || card?.dataset.id;
+  const card = deleteBtn.closest(".card");
+  const id = deleteBtn.dataset.id || card?.dataset.id;
 
-    if (id) deleteCallById(id);
-    card?.remove();
-    updateStack();
+  if (id) {
+    deleteCallById(id);
+  }
+  card?.remove();
+  updateStack();
 });
 
 callForm.addEventListener("submit", function (evt) {
@@ -209,14 +239,14 @@ callForm.addEventListener("submit", function (evt) {
 });
 
 function updateStack() {
-    const cards = document.querySelectorAll(".stack .card");
+  const cards = document.querySelectorAll(".stack .card:not(.is-hidden)");
+  cards.forEach(function (card, index) {
+    card.style.zIndex = String(cards.length - index);
+    card.style.transform = `translateY(${index * 10}px) scale(${1 - index * 0.02})`;
+    card.style.opacity = index < 4 ? String(1 - index * 0.15) : "0";
+  });
+}
 
-    cards.forEach(function (card, index) {
-        card.style.zIndex = 3 - index;
-        card.style.transform = `translateY(${index * 10}px) scale(${1 - index * 0.02})`;
-        card.style.opacity = `${1 - index * 0.02}`;
-    });
-}   
 upBtn.addEventListener("click", function () {
     let lastChild = stack.lastElementChild;
     if (lastChild) {
